@@ -3,10 +3,9 @@
    published to GitHub (which then updates GitHub Pages) in one click. */
 (function () {
   'use strict';
-  const { esc, slugify, FONTS, SOCIAL_NETWORKS, DRAFT_KEY, PRESETS } = window.PF;
+  const { SITE, esc, slugify, FONTS, SOCIAL_NETWORKS, DRAFT_KEY, PRESETS } = window.PF;
   const $ = (s, el = document) => el.querySelector(s);
   // Each site on this github.io address needs its own name here (see DRAFT_KEY in common.js).
-  const GH_KEY = 'shahriars-landing-github';
 
   let D = null;            // the draft content being edited
   let publishedJSON = '';  // content as last loaded/published, to detect changes
@@ -95,20 +94,15 @@
         ] }
       ] },
     { id: 'access', group: 'Settings', icon: '🔐', label: 'Editor access', adminOnly: true,
-      desc: 'Who may sign in to this editor. Each person also needs write access to the repository on GitHub.',
+      desc: 'Who may sign in to this page’s editor, with a GitHub or Google account. Anyone not on this list is turned away.',
       panels: [
-        { title: 'Allowed people', path: ['access'], fields: [
-          { key: 'users', label: '', type: 'list', addLabel: 'Add a person', itemLabel: (i) => `@${i.login || '…'} · ${i.role === 'admin' ? 'Admin' : 'Editor'}`, newItem: () => ({ login: '', role: 'editor', sections: ['page', 'people', 'look'] }), fields: [
-            { key: 'login', label: 'GitHub username', type: 'text' },
+        { title: 'Allowed people', path: ['access'], help: 'This list is for this site only. Being on it gives no access to the other sites, and each of them has its own list. Google accounts: adding the email address here is all that is needed. GitHub accounts also need “write” access to this site’s repository on GitHub (Settings → Collaborators). Admins can change everything, including this list.', fields: [
+          { key: 'users', label: '', type: 'list', addLabel: 'Add a person', itemLabel: (i) => `${i.provider === 'google' ? 'Google: ' : 'GitHub: @'}${i.login || '…'} · ${i.role === 'admin' ? 'Admin' : 'Editor'}`, newItem: () => ({ provider: 'google', login: '', role: 'editor', sections: ['page', 'people', 'look'] }), fields: [
+            { key: 'provider', label: 'Signs in with', type: 'select', rerender: true, options: [{ value: 'github', label: 'GitHub account' }, { value: 'google', label: 'Google account' }] },
+            { key: 'login', label: 'GitHub username, or full Google email address', type: 'text', hint: 'For Google, type the whole address, e.g. name@gmail.com.' },
             { key: 'role', label: 'Role', type: 'select', rerender: true, options: [{ value: 'admin', label: 'Admin: everything' }, { value: 'editor', label: 'Editor: only ticked sections' }] },
             { key: 'sections', label: 'Sections this editor may change', type: 'checks', wide: true, showIf: (i) => i.role !== 'admin', options: () => SECTIONS.filter(x => !x.adminOnly).map(x => ({ value: x.id, label: x.label })) }
           ] }
-        ] },
-        { title: 'Where this page is stored', path: ['access', 'repo'], fields: [
-          { key: 'owner', label: 'GitHub username', type: 'text' }, { key: 'repo', label: 'Repository', type: 'text' }, { key: 'branch', label: 'Branch', type: 'text' }
-        ] },
-        { title: '“Sign in with GitHub” button', path: ['access'], fields: [
-          { key: 'oauthClientId', label: 'OAuth app Client ID', type: 'text' }, { key: 'oauthWorker', label: 'Sign-in helper address', type: 'url' }
         ] }
       ] }
   ];
@@ -129,18 +123,13 @@
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = msg;
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms);
   }
-  const TOKEN_KEY = 'portfolio-admin-token';
+  // Each site keeps its own sign-in, so signing in or out here does not touch the other sites.
+  const TOKEN_KEY = 'shahriars-landing-token', GTOKEN_KEY = 'shahriars-landing-google';
   let ME = null; // the signed-in person: { login, role, sections }
-  const repoCfg = () => {
-    let o = {}; try { o = JSON.parse(localStorage.getItem(GH_KEY)) || {}; } catch (e) { }
-    const fromSite = (D && D.access && D.access.repo) || {};
-    const r = { ...guessRepo(), ...fromSite };
-    ['owner', 'repo', 'branch'].forEach(k => { if (o[k]) r[k] = o[k]; });
-    r.branch = r.branch || 'main'; return r;
-  };
+  const helperApi = SITE.helper + '/sites/' + SITE.id;
   const getToken = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
-  const gh = () => ({ ...repoCfg(), token: getToken() });
-  const connected = () => { const g = gh(); return !!(g.owner && g.repo && g.token && ME); };
+  const gh = () => ({ owner: SITE.owner, repo: SITE.repo, branch: SITE.branch, token: getToken() });
+  const connected = () => !!(ME && (ME.provider === 'google' || getToken()));
 
   /* ================= Draft saving ================= */
   let saveTimer;
@@ -167,7 +156,7 @@
     const dirty = isDirty();
     const g = gh();
     $('#status').innerHTML = [
-      ME ? `<span class="pill ok">● @${esc(ME.login)} · ${esc(g.owner)}/${esc(g.repo)} (${esc(g.branch)})</span>` : `<span class="pill off">○ Not signed in</span>`,
+      ME ? `<span class="pill ok">● ${ME.provider === 'google' ? '' : '@'}${esc(ME.login)} · ${esc(g.owner)}/${esc(g.repo)} (${esc(g.branch)})</span>` : `<span class="pill off">○ Not signed in</span>`,
       dirty ? `<span class="pill warn">Unpublished changes</span>` : `<span>Everything is published</span>`
     ].join('');
     $('#btn-publish').classList.toggle('pulse', dirty);
@@ -555,6 +544,7 @@
     if (!isDirty()) return toast('Nothing new to publish.');
     if (!((D.access && D.access.users) || []).some(u => u.role === 'admin' && u.login)) return toast('Keep at least one admin under 🔐 Editor access, or nobody could sign in afterwards.', 'err', 8000);
     const btn = $('#btn-publish'); btn.disabled = true; btn.textContent = '⏳ Publishing…';
+    if (ME.provider === 'google') { try { await publishViaWorker(btn); } finally { btn.disabled = false; btn.textContent = '🚀 Publish'; } return; }
     try {
       const g = gh(), branch = g.branch || 'main';
       const ref = await api('GET', `/git/ref/heads/${encodeURIComponent(branch)}`);
@@ -584,7 +574,29 @@
     } finally { btn.disabled = false; btn.textContent = '🚀 Publish'; }
   }
 
+  async function publishViaWorker(btn) {
+    if (ME.exp * 1000 < Date.now() + 30000) { toast('Your Google sign-in expired (they last one hour). Your changes are saved here: sign out, sign in again, then Publish.', 'warn', 10000); return; }
+    try {
+      const out = JSON.parse(JSON.stringify(D)), stamp = Date.now().toString(36), files = [];
+      collectUploads(out).forEach((u, n) => {
+        const name = `assets/uploads/${slugify(u.path.filter(p => typeof p === 'string').join('-'))}-${stamp}${n}.${EXT[u.mime] || 'bin'}`;
+        files.push({ path: name, base64: u.b64 }); setAt(out, u.path, name);
+      });
+      btn.textContent = '⏳ Saving…';
+      const r = await fetch(helperApi + '/publish', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ME.idToken },
+        body: JSON.stringify({ content: JSON.stringify(out, null, 2) + '\n', files, message: 'Update site content from editor (' + ME.login + ')' }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || ('helper answered ' + r.status));
+      D = normalize(j.content); publishedJSON = JSON.stringify(D); localStorage.removeItem(DRAFT_KEY);
+      updateStatus(); renderSection(); setBanner('');
+      toast('🎉 Published! Your live site will show the changes in about a minute.', 'ok', 8000);
+    } catch (err) {
+      toast('Publishing failed: ' + esc(err.message) + '. Your changes are still saved here.', 'err', 10000);
+    }
+  }
+
   async function fetchLive() {
+    if (ME && ME.provider === 'google') return googleContent(ME.idToken);
     if (connected()) {
       const g = gh();
       try {
@@ -599,28 +611,18 @@
   }
 
   /* ================= Settings dialog ================= */
-  function guessRepo() {
-    const h = location.hostname.match(/^([^.]+)\.github\.io$/i);
-    if (!h) return {};
-    const seg = location.pathname.split('/').filter(Boolean);
-    const repo = seg.length > 1 ? seg[0] : `${h[1]}.github.io`;
-    return { owner: h[1], repo };
-  }
   function openSettings() {
-    const g = gh(), f = $('#settings-form');
-    ['owner', 'repo', 'branch'].forEach(k => { f.elements[k].value = g[k] || ''; });
-    $('#test-result').innerHTML = ME ? `Signed in as <b>@${esc(ME.login)}</b> (${ME.role === 'admin' ? 'admin' : 'editor'}).` : '';
+    $('#site-store').textContent = `${SITE.owner}/${SITE.repo} (${SITE.branch})`;
+    $('#test-result').innerHTML = ME ? `Signed in as <b>${ME.provider === 'google' ? '' : '@'}${esc(ME.login)}</b> (${ME.role === 'admin' ? 'admin' : 'editor'}).` : '';
     $('#dlg-settings').showModal();
   }
   $('#btn-settings').onclick = openSettings;
   $('#btn-test').onclick = async () => {
-    const f = $('#settings-form'), v = {};
-    ['owner', 'repo', 'branch'].forEach(k => { v[k] = f.elements[k].value.trim(); });
-    localStorage.setItem(GH_KEY, JSON.stringify(v));
     const res = $('#test-result'); res.textContent = 'Checking…';
     try {
+      if (ME.provider === 'google') { await googleContent(ME.idToken); res.innerHTML = '✅ <b>Connected.</b> You can publish.'; return; }
       const repo = await api('GET', '');
-      if (repo.permissions && !repo.permissions.push) throw new Error('Your account can read but not change this repository.');
+      if (!repo.permissions || !repo.permissions.push) throw new Error('Your account can read but not change this repository.');
       await api('GET', `/git/ref/heads/${encodeURIComponent(gh().branch)}`);
       res.innerHTML = '✅ <b>Repository and branch found.</b> You can publish.';
     } catch (err) { res.innerHTML = '❌ ' + esc(err.message); }
@@ -643,7 +645,8 @@
   };
   $('#btn-discard').onclick = async () => {
     if (!confirm('Throw away all changes that are not published yet?')) return;
-    clearTimeout(saveTimer); localStorage.removeItem(DRAFT_KEY); D = normalize(await fetchLive()); publishedJSON = JSON.stringify(D);
+    let live; try { live = normalize(await fetchLive()); } catch (e) { return toast(e.message, 'err', 9000); }
+    clearTimeout(saveTimer); localStorage.removeItem(DRAFT_KEY); D = live; publishedJSON = JSON.stringify(D);
     open.clear(); renderSection(); updateStatus(); setBanner(''); refreshPreview(); toast('Changes discarded.');
   };
 
@@ -680,24 +683,63 @@
     const r = await fetch('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error(r.status === 401 ? 'That sign-in is not valid or has expired.' : 'GitHub did not answer (' + r.status + ').');
     const login = (await r.json()).login;
-    const users = (D.access && D.access.users) || [];
-    let me = users.find(u => (u.login || '').toLowerCase() === login.toLowerCase());
     (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
-    ME = { login, role: 'admin', sections: [] }; // temporary, for the permission check below
-    let repo;
-    try { repo = await api('GET', ''); } catch (e) { repo = null; }
-    if (!users.length && repo && repo.permissions && repo.permissions.push) me = { login, role: 'admin', sections: [], firstRun: true };
-    if (!me || !repo || (repo.permissions && !repo.permissions.push)) {
+    ME = { login, provider: 'github', role: 'editor', sections: [] }; // no rights until the checks below pass
+    let me, repo;
+    try {
+      repo = await api('GET', '').catch(() => null);
+      const canWrite = !!(repo && repo.permissions && repo.permissions.push);
+      const users = ((await fetchLive()).access || {}).users || []; // this site's own list, as it is live now
+      me = users.find(u => u.provider !== 'google' && (u.login || '').trim().toLowerCase() === login.toLowerCase());
+      if (!users.length && canWrite) me = { login, role: 'admin', sections: [], firstRun: true };
+      if (!me) throw new Error(`Sorry, <b>@${esc(login)}</b> is not allowed to edit this site.`);
+      if (!canWrite) throw new Error(`<b>@${esc(login)}</b> is on this site’s list, but has no write access to its repository (${esc(SITE.owner)}/${esc(SITE.repo)}). An admin can add it on GitHub under Settings → Collaborators. If you used an access token, it must include this repository.`);
+    } catch (e) {
       ME = null; sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY);
-      throw new Error(me && !repo ? `<b>@${esc(login)}</b> is on the list, but this sign-in cannot open the page's repository. If you used a token, give it access to that repository.` : `Sorry, <b>@${esc(login)}</b> is not allowed to edit this page.`);
+      throw e;
     }
     ME = { login, provider: 'github', role: me.role === 'admin' ? 'admin' : 'editor', sections: me.sections || [] };
     const { draft } = await loadContent();
     if (me.firstRun) { D.access.users = [{ login, role: 'admin', sections: [] }]; changed(false); toast('You were added as the first admin. Publish to save the allowed list.', 'ok', 8000); }
     enterApp(draft);
   }
+  function jwtPayload(t) { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } }
+  // Reads this site's content through the sign-in helper, which first checks the person against this site's own list.
+  async function googleContent(idToken) {
+    let r;
+    try { r = await fetch(helperApi + '/content', { headers: { Authorization: 'Bearer ' + idToken }, cache: 'no-store' }); }
+    catch (e) { throw new Error('Could not reach the sign-in helper.'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404) throw new Error('Google sign-in is not ready yet: the sign-in helper needs its update (SETUP-GUIDE, “Sign-in helper”).');
+    if (!r.ok) throw new Error(esc(j.error || 'The sign-in helper answered ' + r.status + '.'));
+    return j;
+  }
+  async function googleSignIn(idToken) {
+    say('Checking your account…');
+    const p = jwtPayload(idToken);
+    if (!p.email || !p.email_verified) throw new Error('Google did not confirm this email address.');
+    if (p.exp * 1000 < Date.now()) throw new Error('Your Google sign-in expired. Please sign in again.');
+    const users = ((await googleContent(idToken)).access || {}).users || [];
+    const me = users.find(u => u.provider === 'google' && (u.login || '').trim().toLowerCase() === p.email.toLowerCase());
+    if (!me) throw new Error(`Sorry, <b>${esc(p.email)}</b> is not allowed to edit this site.`);
+    sessionStorage.setItem(GTOKEN_KEY, idToken);
+    ME = { login: p.email, name: p.name, provider: 'google', idToken, exp: p.exp, role: me.role === 'admin' ? 'admin' : 'editor', sections: me.sections || [] };
+    const { draft } = await loadContent();
+    enterApp(draft);
+  }
+  function setupGoogle() {
+    const box = $('#gbtn');
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => {
+      google.accounts.id.initialize({ client_id: SITE.googleClientId, callback: async (resp) => { try { await googleSignIn(resp.credential); } catch (e) { say('❌ ' + e.message, 'err-t'); } } });
+      google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', width: 340 });
+    };
+    s.onerror = () => { box.innerHTML = '<p class="hint">Google sign-in could not load.</p>'; };
+    document.head.appendChild(s);
+  }
   function signOut() {
-    sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); ME = null;
+    sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(GTOKEN_KEY); ME = null;
+    try { window.google && google.accounts.id.disableAutoSelect(); } catch (e) { }
     location.replace(location.pathname);
   }
   function enterApp(draft) {
@@ -713,11 +755,9 @@
     try { await signIn(t, $('#remember').checked); } catch (e) { say('❌ ' + e.message, 'err-t'); }
   };
   $('#btn-gh-login').onclick = () => {
-    const a = D.access || {};
-    if (!a.oauthClientId || !a.oauthWorker) return say('The “Sign in with GitHub” button is not set up yet. Use an access token below, then set it up under 🔐 Editor access.', 'err-t');
     const st = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
     sessionStorage.setItem('pf-oauth-state', st); sessionStorage.setItem('pf-remember', $('#remember').checked ? '1' : '');
-    location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: a.oauthClientId, scope: 'public_repo', state: st, redirect_uri: location.origin + location.pathname });
+    location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: SITE.githubClientId, scope: 'public_repo', state: st, redirect_uri: location.origin + location.pathname });
   };
   $('#btn-signout').onclick = signOut;
 
@@ -725,13 +765,16 @@
     try { await loadContent(); }
     catch (e) { say('Could not load your page content. Make sure data/content.json exists.', 'err-t'); $('#login').hidden = false; return; }
     $('#login').hidden = false;
+    setupGoogle();
+    const gt = sessionStorage.getItem(GTOKEN_KEY);
+    if (gt) { try { await googleSignIn(gt); return; } catch (e) { sessionStorage.removeItem(GTOKEN_KEY); } }
     const q = new URLSearchParams(location.search);
     if (q.get('code')) { // coming back from "Sign in with GitHub"
       history.replaceState({}, '', location.pathname + location.hash);
       if (q.get('state') !== sessionStorage.getItem('pf-oauth-state')) return say('Sign-in check failed. Please try again.', 'err-t');
       say('Signing in…');
       try {
-        const r = await fetch(D.access.oauthWorker, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: q.get('code') }) });
+        const r = await fetch(SITE.helper, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: q.get('code') }) });
         const j = await r.json();
         if (!j.access_token) throw new Error(esc(j.error_description || j.error || 'GitHub sign-in failed.'));
         await signIn(j.access_token, !!sessionStorage.getItem('pf-remember'));

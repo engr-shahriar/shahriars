@@ -108,5 +108,14 @@
   // Other sites on the same github.io address share this browser storage, so the name must be unique to this site.
   const DRAFT_KEY = 'shahriars-landing-draft';
 
-  global.PF = { esc, safeUrl, md, icon, slugify, inkOn, FONTS, SOCIAL_NETWORKS, PRESETS, DRAFT_KEY };
+  // Which site this is. Kept here in the code, not in the editable content, so that nobody who may edit
+  // one site can point its editor at another site or at another sign-in helper.
+  const SITE = {
+    id: 'shahriars', owner: 'engr-shahriar', repo: 'shahriars', branch: 'main',
+    helper: 'https://ancient-bird-5316.emailofshahriar.workers.dev',
+    githubClientId: 'Ov23liM205jbYEfpu3il',
+    googleClientId: '850027169929-vt07olcirvr6krls1h81a1auhg3m2o8a.apps.googleusercontent.com'
+  };
+
+  global.PF = { SITE, esc, safeUrl, md, icon, slugify, inkOn, FONTS, SOCIAL_NETWORKS, PRESETS, DRAFT_KEY };
 })(window);

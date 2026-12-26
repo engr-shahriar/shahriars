@@ -18,7 +18,9 @@ Sign in to the editor, change anything, watch the preview, then press Publish. T
 - **Page content**: add headings, text boxes, links, pictures and lines; drag rows to reorder them.
 - **People**: photos, names, job titles, portfolio addresses and order.
 - **Look**: layout, theme, colours and font.
-- **Editor access**: who may sign in.
+- **Editor access**: who may sign in to this page's editor. This list is separate from the two portfolios' lists.
 
 All text and settings are in `data/content.json`; pictures are in `assets/uploads/`.
 After the first publish from the editor, run `git pull` before changing files on your computer.
+
+Google sign-in uses the shared sign-in helper. Its setup is in section 5 of SETUP-GUIDE.md in the engr-shahriar.github.io repository.
