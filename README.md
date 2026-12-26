@@ -1,0 +1,24 @@
+# Which Shahriar?
+
+A page that asks visitors whose portfolio they want, and opens it in a new tab.
+
+- Page: https://engr-shahriar.github.io/shahriars/
+- Editor: https://engr-shahriar.github.io/shahriars/admin/
+
+## Turn it on (once)
+
+1. In this repository on GitHub: Settings → Pages → Source "Deploy from a branch", branch `main`, folder `/ (root)`, Save.
+2. For "Sign in with GitHub": GitHub → Settings → Developer settings → OAuth Apps → your app. Set
+   "Authorization callback URL" to `https://engr-shahriar.github.io/`. This also keeps the main portfolio's editor working.
+
+## Editing
+
+Sign in to the editor, change anything, watch the preview, then press Publish. The live page updates in about a minute.
+
+- **Page content**: add headings, text boxes, links, pictures and lines; drag rows to reorder them.
+- **People**: photos, names, job titles, portfolio addresses and order.
+- **Look**: layout, theme, colours and font.
+- **Editor access**: who may sign in.
+
+All text and settings are in `data/content.json`; pictures are in `assets/uploads/`.
+After the first publish from the editor, run `git pull` before changing files on your computer.

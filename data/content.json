@@ -1,0 +1,60 @@
+{
+  "site": {
+    "title": "Which Shahriar? | Hasan Shahriar Kabir and Shahriar Mannan",
+    "description": "Two engineers named Shahriar. Choose Hasan Shahriar Kabir (IP telephony) or Shahriar Mannan (core networks) to open his portfolio.",
+    "favicon": "assets/uploads/favicon.svg",
+    "sharedName": "Shahriar",
+    "footerText": "",
+    "theme": {
+      "preset": "daylight",
+      "layout": "cards",
+      "background": "#eef2f7",
+      "text": "#14213d",
+      "button": "#14213d",
+      "font": "Archivo",
+      "corners": "large"
+    }
+  },
+  "people": [
+    {
+      "name": "Hasan Shahriar Kabir",
+      "role": "Senior Manager, IP Telephony",
+      "note": "Linux, Asterisk and SIP/VoIP platforms",
+      "photo": "assets/uploads/hasan-shahriar-kabir.webp",
+      "url": "https://engr-shahriar.github.io/",
+      "buttonLabel": "Visit portfolio",
+      "color": "#f0a92b",
+      "pattern": "voice",
+      "visible": true,
+      "links": []
+    },
+    {
+      "name": "Shahriar Mannan",
+      "role": "Core Network Operations Manager",
+      "note": "ISP and IIG networks, BGP and IP transit",
+      "photo": "assets/uploads/shahriar-mannan.webp",
+      "url": "https://engr-shahriar.github.io/ShahriarMannan/",
+      "buttonLabel": "Visit portfolio",
+      "color": "#58bfa9",
+      "pattern": "network",
+      "visible": true,
+      "links": []
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "title": "Which Shahriar’s portfolio would you like to visit?",
+      "text": "",
+      "align": "center",
+      "visible": true
+    },
+    { "type": "people", "visible": true }
+  ],
+  "access": {
+    "users": [{ "login": "engr-shahriar", "role": "admin" }],
+    "oauthClientId": "Ov23liM205jbYEfpu3il",
+    "oauthWorker": "https://ancient-bird-5316.emailofshahriar.workers.dev",
+    "repo": { "owner": "engr-shahriar", "repo": "shahriars", "branch": "main" }
+  }
+}
