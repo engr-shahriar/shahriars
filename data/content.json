@@ -4,7 +4,7 @@
     "description": "Two engineers named Shahriar. Choose Hasan Shahriar Kabir (IP telephony) or Shahriar Mannan (core networks) to open his portfolio.",
     "favicon": "assets/uploads/favicon.svg",
     "sharedName": "Shahriar",
-    "footerText": "",
+    "footerText": "Brothers From Different Mother",
     "theme": {
       "preset": "daylight",
       "layout": "round",
@@ -29,7 +29,7 @@
       "links": []
     },
     {
-      "name": "Hasan Shahriar Kabir",
+      "name": "Shahriar Kabir",
       "role": "Senior Manager, IP Telephony",
       "note": "Linux, Asterisk and SIP/VoIP platforms",
       "photo": "assets/uploads/hasan-shahriar-kabir.webp",
