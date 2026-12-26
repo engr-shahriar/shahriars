@@ -7,7 +7,7 @@
     "footerText": "",
     "theme": {
       "preset": "daylight",
-      "layout": "cards",
+      "layout": "round",
       "background": "#eef2f7",
       "text": "#14213d",
       "button": "#14213d",
@@ -17,18 +17,6 @@
   },
   "people": [
     {
-      "name": "Hasan Shahriar Kabir",
-      "role": "Senior Manager, IP Telephony",
-      "note": "Linux, Asterisk and SIP/VoIP platforms",
-      "photo": "assets/uploads/hasan-shahriar-kabir.webp",
-      "url": "https://engr-shahriar.github.io/",
-      "buttonLabel": "Visit portfolio",
-      "color": "#f0a92b",
-      "pattern": "voice",
-      "visible": true,
-      "links": []
-    },
-    {
       "name": "Shahriar Mannan",
       "role": "Core Network Operations Manager",
       "note": "ISP and IIG networks, BGP and IP transit",
@@ -37,6 +25,18 @@
       "buttonLabel": "Visit portfolio",
       "color": "#58bfa9",
       "pattern": "network",
+      "visible": true,
+      "links": []
+    },
+    {
+      "name": "Hasan Shahriar Kabir",
+      "role": "Senior Manager, IP Telephony",
+      "note": "Linux, Asterisk and SIP/VoIP platforms",
+      "photo": "assets/uploads/hasan-shahriar-kabir.webp",
+      "url": "https://engr-shahriar.github.io/",
+      "buttonLabel": "Visit portfolio",
+      "color": "#f0a92b",
+      "pattern": "voice",
       "visible": true,
       "links": []
     }
