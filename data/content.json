@@ -49,12 +49,34 @@
       "align": "center",
       "visible": true
     },
-    { "type": "people", "visible": true }
+    {
+      "type": "people",
+      "visible": true
+    }
   ],
   "access": {
-    "users": [{ "login": "engr-shahriar", "role": "admin" }],
+    "users": [
+      {
+        "login": "engr-shahriar",
+        "role": "admin"
+      },
+      {
+        "provider": "google",
+        "login": "emailofshahriar@gmail.com",
+        "role": "editor",
+        "sections": [
+          "page",
+          "people",
+          "look"
+        ]
+      }
+    ],
     "oauthClientId": "Ov23liM205jbYEfpu3il",
     "oauthWorker": "https://ancient-bird-5316.emailofshahriar.workers.dev",
-    "repo": { "owner": "engr-shahriar", "repo": "shahriars", "branch": "main" }
+    "repo": {
+      "owner": "engr-shahriar",
+      "repo": "shahriars",
+      "branch": "main"
+    }
   }
 }
