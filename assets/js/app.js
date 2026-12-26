@@ -48,8 +48,9 @@
     const url = safeUrl(p.url), bg = color(p.color, '#c9d3e3');
     const links = (p.links || []).map(l => ({ ...l, url: safeUrl(l.url) })).filter(l => l.url);
     const name = nameHTML(p.name, C.site.sharedName);
+    const frame = p.frame && p.frame !== 'auto' && Object.hasOwn(window.PF.FRAMES, p.frame) ? ` data-frame="${p.frame}"` : '';
     return `<li class="person" style="--c:${bg};--on-c:${inkOn(bg)}">
-      <div class="frame">${pattern(p.pattern)}${p.photo ? `<img src="${esc(safeUrl(p.photo))}" alt="${esc(p.name)}">` : `<span class="initials" aria-hidden="true">${esc(initials(p.name))}</span>`}</div>
+      <div class="frame"${frame}>${pattern(p.pattern)}${p.photo ? `<img src="${esc(safeUrl(p.photo))}" alt="${esc(p.name)}">` : `<span class="initials" aria-hidden="true">${esc(initials(p.name))}</span>`}</div>
       <div class="info">
         <h2>${url ? `<a class="cover" href="${esc(url)}" target="_blank" rel="noopener">${name}</a>` : name}</h2>
         ${p.role ? `<p class="role">${esc(p.role)}</p>` : ''}

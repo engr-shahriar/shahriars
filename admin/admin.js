@@ -3,7 +3,7 @@
    published to GitHub (which then updates GitHub Pages) in one click. */
 (function () {
   'use strict';
-  const { SITE, esc, slugify, FONTS, SOCIAL_NETWORKS, DRAFT_KEY, PRESETS } = window.PF;
+  const { SITE, SIGNIN_ORIGINAL, loadSignIn, esc, slugify, FONTS, SOCIAL_NETWORKS, DRAFT_KEY, PRESETS } = window.PF;
   const $ = (s, el = document) => el.querySelector(s);
   // Each site on this github.io address needs its own name here (see DRAFT_KEY in common.js).
 
@@ -68,6 +68,7 @@
             { key: 'name', label: 'Name', type: 'text' }, { key: 'url', label: 'Portfolio address', type: 'url' },
             { key: 'role', label: 'Job title', type: 'text' }, { key: 'note', label: 'Short line (optional)', type: 'text' },
             { key: 'photo', label: 'Photo', ...img('1:1', 800, 800, { hint: 'A photo with a transparent background (PNG) lets the colour show behind the person.' }), wide: true },
+            { key: 'frame', label: 'Photo frame', type: 'tiles', options: 'FRAMES', def: 'auto', wide: true, hint: '“From the layout” follows the layout picked under 🎨 Look.' },
             { key: 'color', label: 'Colour behind the photo', type: 'color' },
             { key: 'pattern', label: 'Pattern behind the photo', type: 'select', options: [{ value: 'voice', label: 'Voice waves' }, { value: 'network', label: 'Network' }, { value: 'dots', label: 'Dots' }, { value: 'none', label: 'None' }] },
             { key: 'buttonLabel', label: 'Button text', type: 'text' }, shown,
@@ -103,8 +104,10 @@
             { key: 'role', label: 'Role', type: 'select', rerender: true, options: [{ value: 'admin', label: 'Admin: everything' }, { value: 'editor', label: 'Editor: only ticked sections' }] },
             { key: 'sections', label: 'Sections this editor may change', type: 'checks', wide: true, showIf: (i) => i.role !== 'admin', options: () => SECTIONS.filter(x => !x.adminOnly).map(x => ({ value: x.id, label: x.label })) }
           ] }
-        ] }
-      ] }
+        ] },
+        window.PFExtras.SIGNIN_PANEL
+      ] },
+    { ...window.PFExtras.SSL_SECTION, group: 'Settings' }
   ];
 
   /* ================= Helpers ================= */
@@ -126,7 +129,7 @@
   // Each site keeps its own sign-in, so signing in or out here does not touch the other sites.
   const TOKEN_KEY = 'shahriars-landing-token', GTOKEN_KEY = 'shahriars-landing-google';
   let ME = null; // the signed-in person: { login, role, sections }
-  const helperApi = SITE.helper + '/sites/' + SITE.id;
+  const helperApi = () => SITE.helper + '/sites/' + SITE.id;
   const getToken = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
   const gh = () => ({ owner: SITE.owner, repo: SITE.repo, branch: SITE.branch, token: getToken() });
   const connected = () => !!(ME && (ME.provider === 'google' || getToken()));
@@ -220,8 +223,8 @@
         return `<div class="field${wide}">${label}<div class="color-row"><input type="color" data-path="${P}" value="${esc(v || '#6366f1')}"><input type="text" data-path="${P}" value="${esc(v || '')}" maxlength="7"></div>${hint}</div>`;
       case 'select': {
         const opts = (typeof f.options === 'function' ? f.options() : f.options).map(opt);
-        const has = opts.some(o => o.value === v);
-        return `<div class="field${wide}">${label}<select data-path="${P}"${f.rerender ? ' data-rerender="1"' : ''}>${!has ? `<option value="${esc(v || '')}" selected>${esc(v || '— choose —')}</option>` : ''}${opts.map(o => `<option value="${esc(o.value)}"${o.value === v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>${hint}</div>`;
+        const cur = v == null && f.def ? f.def : v, has = opts.some(o => o.value === cur);
+        return `<div class="field${wide}">${label}<select data-path="${P}"${f.rerender ? ' data-rerender="1"' : ''}>${!has ? `<option value="${esc(v || '')}" selected>${esc(v || '— choose —')}</option>` : ''}${opts.map(o => `<option value="${esc(o.value)}"${o.value === cur ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>${hint}</div>`;
       }
       case 'toggle':
         return `<div class="field${wide}"><label class="switch"><input type="checkbox" data-kind="bool" data-path="${P}"${v === true || (v == null && f.defaultOn) ? ' checked' : ''}${f.rerender ? ' data-rerender="1"' : ''}> ${esc(f.label)}</label>${hint}</div>`;
@@ -234,6 +237,10 @@
       case 'preset': {
         return `<div class="field wide"><div class="preset-grid">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="preset${k === v ? ' on' : ''}" data-preset="${k}" data-target="${P}">
           <span class="sw" style="background:${p.background}"><b style="margin:0;font-family:'${p.font}',sans-serif;color:${p.text}">Aa</b></span><span>${esc(p.label)}</span></button>`).join('')}</div></div>`;
+      }
+      case 'tiles': {
+        const all = window.PF[f.options], cur = all[v] ? v : f.def;
+        return `<div class="field wide">${label}<div class="tile-grid">${Object.entries(all).map(([k, o]) => `<button type="button" class="tile${k === cur ? ' on' : ''}" data-tile="${esc(k)}" data-target="${P}">${o.svg}<span>${esc(o.label)}</span></button>`).join('')}</div>${hint}</div>`;
       }
       case 'layout':
         return `<div class="field wide"><div class="preset-grid">${LAYOUTS.map(l => `<button type="button" class="preset${l.value === (v || 'cards') ? ' on' : ''}" data-layout-pick="${l.value}" data-target="${P}"><span class="lay ${l.value}"><i></i><i></i></span><span>${esc(l.label)}</span></button>`).join('')}</div></div>`;
@@ -253,6 +260,7 @@
       case 'group':
         return `<div class="field wide"><fieldset class="group"><legend>${esc(f.label)}</legend><div class="fields-grid">${f.fields.map(sf => field(sf, path)).join('')}</div></fieldset></div>`;
       case 'list': return listField(f, path, v || [], label);
+      case 'html': return f.render();
       default: return '';
     }
   }
@@ -395,6 +403,7 @@
       ['background', 'text', 'button', 'font', 'corners'].forEach(k => setAt(D, base.concat(k), p[k]));
       changed(true); return;
     }
+    if (d.tile) { setAt(D, JSON.parse(d.target), d.tile); changed(true); return; }
     if (d.layoutPick) { setAt(D, JSON.parse(d.target), d.layoutPick); changed(true); return; }
     if (d.emoji) { setAt(D, JSON.parse(d.target), d.emoji); changed(true); return; }
     if (d.ins !== undefined) {
@@ -583,7 +592,7 @@
         files.push({ path: name, base64: u.b64 }); setAt(out, u.path, name);
       });
       btn.textContent = '⏳ Saving…';
-      const r = await fetch(helperApi + '/publish', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ME.idToken },
+      const r = await fetch(helperApi() + '/publish', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ME.idToken },
         body: JSON.stringify({ content: JSON.stringify(out, null, 2) + '\n', files, message: 'Update site content from editor (' + ME.login + ')' }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || ('helper answered ' + r.status));
@@ -707,7 +716,7 @@
   // Reads this site's content through the sign-in helper, which first checks the person against this site's own list.
   async function googleContent(idToken) {
     let r;
-    try { r = await fetch(helperApi + '/content', { headers: { Authorization: 'Bearer ' + idToken }, cache: 'no-store' }); }
+    try { r = await fetch(helperApi() + '/content', { headers: { Authorization: 'Bearer ' + idToken }, cache: 'no-store' }); }
     catch (e) { throw new Error('Could not reach the sign-in helper.'); }
     const j = await r.json().catch(() => ({}));
     if (r.status === 404) throw new Error('Google sign-in is not ready yet: the sign-in helper needs its update (SETUP-GUIDE, “Sign-in helper”).');
@@ -760,10 +769,16 @@
     location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: SITE.githubClientId, scope: 'public_repo', state: st, redirect_uri: location.origin + location.pathname });
   };
   $('#btn-signout').onclick = signOut;
+  // Way back in when the saved sign-in settings are wrong: use the originals from the code for this visit.
+  const ORIGINAL_KEY = 'pf-original-signin:' + SITE.id;
+  $('#btn-original').onclick = () => { sessionStorage.setItem(ORIGINAL_KEY, '1'); location.replace(location.pathname); };
+  window.PFExtras.init({ D: () => D, ME: () => ME, api, toast });
 
   (async function init() {
     try { await loadContent(); }
     catch (e) { say('Could not load your page content. Make sure data/content.json exists.', 'err-t'); $('#login').hidden = false; return; }
+    if (sessionStorage.getItem(ORIGINAL_KEY)) $('#original').hidden = true;
+    else { await loadSignIn('../'); $('#original').hidden = Object.keys(SIGNIN_ORIGINAL).every(k => SITE[k] === SIGNIN_ORIGINAL[k]); }
     $('#login').hidden = false;
     setupGoogle();
     const gt = sessionStorage.getItem(GTOKEN_KEY);

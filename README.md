@@ -24,3 +24,7 @@ All text and settings are in `data/content.json`; pictures are in `assets/upload
 After the first publish from the editor, run `git pull` before changing files on your computer.
 
 Google sign-in uses the shared sign-in helper. Its setup is in section 5 of SETUP-GUIDE.md in the engr-shahriar.github.io repository.
+
+- **People → Photo frame**: a frame for each person's photo.
+- **Editor access → Sign-in settings**: client IDs and worker address (saved in `data/signin.json`).
+- **Domain & SSL**: steps for a custom domain or another server.
