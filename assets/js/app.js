@@ -78,6 +78,7 @@
       const im = `<img src="${esc(src)}" alt="${esc(b.alt || '')}" loading="lazy">`, u = safeUrl(b.link);
       return `<figure class="image ${['small', 'medium', 'full'].includes(b.size) ? b.size : 'medium'}">${u ? `<a href="${esc(u)}"${target(u)}>${im}</a>` : im}</figure>`;
     },
+    video: (b) => window.PF.videosHTML([b]),
     divider: () => '<hr>'
   };
 
@@ -100,6 +101,7 @@
     if (l.href !== href) l.href = href;
     headings = 0;
     page.innerHTML = (C.blocks || []).filter(b => b.visible !== false && BLOCKS[b.type]).map(b => BLOCKS[b.type](b, C)).join('');
+    if (page.querySelector('.video')) window.PF.startVideos(page);
     footer.innerHTML = C.site.footerText ? `<p>${esc(C.site.footerText)}</p>` : '';
     footer.hidden = !C.site.footerText;
   }

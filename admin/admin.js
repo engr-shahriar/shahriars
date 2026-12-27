@@ -16,7 +16,7 @@
   const img = (ratio, w, h, extra) => ({ type: 'image', ratio, w, h, ...extra });
   const BLOCK_KINDS = [
     { value: 'heading', label: 'Heading' }, { value: 'text', label: 'Text box' }, { value: 'links', label: 'Links' },
-    { value: 'image', label: 'Picture' }, { value: 'divider', label: 'Line' }, { value: 'people', label: 'People' }
+    { value: 'image', label: 'Picture' }, { value: 'video', label: 'YouTube video' }, { value: 'divider', label: 'Line' }, { value: 'people', label: 'People' }
   ];
   const LAYOUTS = [{ value: 'cards', label: 'Side by side' }, { value: 'split', label: 'Split screen' }, { value: 'rows', label: 'One per row' }, { value: 'round', label: 'Round photos' }];
   const ICONS = SOCIAL_NETWORKS.concat('phone', 'download');
@@ -29,6 +29,7 @@
     text: () => ({ type: 'text', body: 'Write your text here.', align: 'center', boxed: true, visible: true }),
     links: () => ({ type: 'links', align: 'center', visible: true, items: [{ label: 'New link', url: 'https://', icon: 'none', style: 'solid', newTab: true }] }),
     image: () => ({ type: 'image', src: '', alt: '', link: '', size: 'medium', visible: true }),
+    video: () => ({ type: 'video', ...window.PFExtras.newVideo() }),
     divider: () => ({ type: 'divider', visible: true }),
     people: () => ({ type: 'people', visible: true })
   };
@@ -38,7 +39,7 @@
       desc: 'Everything on the page, from top to bottom. Click a row to edit it. Drag rows, or use ↑ ↓, to change the order.',
       panels: [{ title: '', path: [], fields: [
         { key: 'blocks', label: '', type: 'list', kinds: BLOCK_KINDS, isHidden: hidden,
-          itemLabel: (i) => kindName(i.type) + (i.type === 'heading' && i.title ? ': ' + i.title : i.type === 'text' && i.body ? ': ' + i.body.slice(0, 60) : i.type === 'links' ? ': ' + (i.items || []).map(l => l.label).join(', ') : i.type === 'people' ? ': ' + (D.people || []).map(p => p.name).join(', ') : ''),
+          itemLabel: (i) => kindName(i.type) + (i.type === 'heading' && i.title ? ': ' + i.title : i.type === 'video' ? ': ' + window.PFExtras.videoLabel(i) : i.type === 'text' && i.body ? ': ' + i.body.slice(0, 60) : i.type === 'links' ? ': ' + (i.items || []).map(l => l.label).join(', ') : i.type === 'people' ? ': ' + (D.people || []).map(p => p.name).join(', ') : ''),
           newItem: (kind) => NEW_BLOCK[kind](), fields: [
             { type: 'note', text: 'This row places the photos on the page. Edit names, photos and links under 👥 People.', showIf: is('people') },
             { key: 'title', label: 'Heading', type: 'text', wide: true, showIf: is('heading') },
@@ -51,6 +52,7 @@
               { key: 'icon', label: 'Icon', type: 'select', options: ['none'].concat(ICONS) },
               { key: 'newTab', label: 'Open in a new tab', type: 'toggle', defaultOn: true }
             ] },
+            ...window.PFExtras.VIDEO_FIELDS.map(f => ({ ...f, showIf: (i) => i.type === 'video' && (!f.showIf || f.showIf(i)) })),
             { key: 'src', label: 'Picture', ...img('free', 1200, 800), wide: true, showIf: is('image') },
             { key: 'alt', label: 'Describe the picture (for screen readers)', type: 'text', showIf: is('image') },
             { key: 'link', label: 'Opens when clicked (optional)', type: 'text', showIf: is('image') },
@@ -204,6 +206,7 @@
     switch (f.type) {
       case 'text': case 'url': case 'email':
         return `<div class="field${wide}">${label}<input type="${f.type === 'url' ? 'url' : f.type === 'email' ? 'email' : 'text'}" data-path="${P}" value="${esc(v || '')}"${f.format ? ' data-format="slug"' : ''}>${hint}</div>`;
+      case 'youtube': return window.PFExtras.youtubeField(P, v, label, hint);
       case 'textarea':
         return `<div class="field${wide}">${label}<textarea data-path="${P}" rows="3">${esc(v || '')}</textarea>${hint}</div>`;
       case 'markdown':

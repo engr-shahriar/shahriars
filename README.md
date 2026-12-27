@@ -16,6 +16,8 @@ A page that asks visitors whose portfolio they want, and opens it in a new tab.
 Sign in to the editor, change anything, watch the preview, then press Publish. The live page updates in about a minute.
 
 - **Page content**: add headings, text boxes, links, pictures and lines; drag rows to reorder them.
+- **YouTube video** (in Page content): paste a public or unlisted link, choose its size, shape and position, and switch Autoplay on or off.
+  Browsers only allow autoplay without sound, so those videos start muted.
 - **People**: photos, names, job titles, portfolio addresses and order.
 - **Look**: layout, theme, colours and font.
 - **Editor access**: who may sign in to this page's editor. This list is separate from the two portfolios' lists.
